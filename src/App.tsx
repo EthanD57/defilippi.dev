@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { NavLink, Route, Routes } from 'react-router-dom';
-import { mazeSolverProject, pizzaGameProject, localProjects } from './projects';
+import { mazeSolverProject, pizzaGameProject, droneTrainerProject, localProjects } from './projects';
 import type { ProjectSummary, Project } from './projects';
 import { fetchProjectSummaries, fetchProjectDetail } from './api';
 import Switch from './components/Switch.tsx'
@@ -11,6 +11,7 @@ import WordleBotModal from './components/WordleBotModal.tsx';
 import LunarLanderModal from './components/LunarLanderModal.tsx';
 import MazeSolverModal from './components/MazeSolverModal.tsx';
 import PizzaGameModal from './components/PizzaGameModal.tsx';
+import DroneTrainerModal from './components/DroneTrainerModal.tsx';
 import { About } from './pages/About.tsx';
 import { Contact } from './pages/Contact.tsx';
 import { Secret } from './pages/Secret.tsx';
@@ -84,6 +85,8 @@ function App() {
                                 ? <MazeSolverModal project={activeProject} />
                                 : activeProject.slug === pizzaGameProject.slug
                                 ? <PizzaGameModal project={activeProject} />
+                                : activeProject.slug === droneTrainerProject.slug
+                                ? <DroneTrainerModal project={activeProject} />
                                 : activeProject.slug.includes('lunar')
                                     ? <LunarLanderModal project={activeProject} />
                                     : <WordleBotModal project={activeProject} />

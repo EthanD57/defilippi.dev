@@ -1,8 +1,13 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faPython, faJs, faReact } from '@fortawesome/free-brands-svg-icons';
-import { faFileLines, faFile } from '@fortawesome/free-solid-svg-icons';
+import { faFileLines, faFile, faFileCode } from '@fortawesome/free-solid-svg-icons';
 import mazeSolverSource from './components/MazeSolverModal.tsx?raw';
 import pizzaGameSource from './components/PizzaGameModal.tsx?raw';
+import droneModalSource from './components/DroneTrainerModal.tsx?raw';
+import droneSimSource from './components/drone/sim.ts?raw';
+import dronePpoSource from './components/drone/ppo.ts?raw';
+import droneWorkerSource from './components/drone/trainer.worker.ts?raw';
+import droneChartSource from './components/drone/LiveChart.tsx?raw';
 
 export { faPython, faJs };
 
@@ -81,5 +86,19 @@ export const pizzaGameProject: Project = {
     ],
 };
 
+export const droneTrainerProject: Project = {
+    id: 'drone-trainer',
+    slug: 'drone-trainer',
+    title: 'Drone Trainer (Live RL)',
+    description: 'Watch a drone learn to fly from scratch. A neural network trains with PPO right in your browser, with no server. Drag obstacles around while it learns.',
+    files: [
+        { name: 'ppo.ts', language: 'typescript', icon: faFileCode, type: 'file', content: dronePpoSource },
+        { name: 'sim.ts', language: 'typescript', icon: faFileCode, type: 'file', content: droneSimSource },
+        { name: 'trainer.worker.ts', language: 'typescript', icon: faFileCode, type: 'file', content: droneWorkerSource },
+        { name: 'DroneTrainerModal.tsx', language: 'tsx', icon: faReact, type: 'file', content: droneModalSource },
+        { name: 'LiveChart.tsx', language: 'tsx', icon: faReact, type: 'file', content: droneChartSource },
+    ],
+};
+
 // Every front-end-only project, in the order they appear after the backend ones.
-export const localProjects: Project[] = [mazeSolverProject, pizzaGameProject];
+export const localProjects: Project[] = [droneTrainerProject, mazeSolverProject, pizzaGameProject];
