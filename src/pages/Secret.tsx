@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { API_BASE } from '../api';
 
 // Hidden page at /secret (not in the nav). Two passwords live on the backend:
-// the admin one can leave notes and delete anything, Ava's can read the notes
-// and reply to them. Replies sit under the note they answer (one level deep).
+// the admin one can leave notes and delete anything, Ava's can leave her own
+// notes, reply to any note, and delete her own posts. Replies sit under the note they answer (one level deep).
 // Logging in returns a token that's kept in localStorage for 30 days.
 
 type Role = 'admin' | 'ava';
@@ -183,18 +183,18 @@ export function Secret() {
             </div>
             <p className="text-[#86868b] mb-10">
                 {role === 'ava'
-                    ? 'Some little notes, just for you. Hit Reply to write back 💌'
-                    : 'She sees these when she logs in with her password, and can reply to any of them.'}
+                    ? 'Some little notes, just for you. Leave one of your own, or hit Reply to write back 💌'
+                    : 'She sees these when she logs in with her password, and can reply or leave her own.'}
             </p>
 
-            {role === 'admin' && (
+            {role && (
                 <form onSubmit={handlePost} className="flex flex-col gap-3 mb-10">
                     <textarea
                         value={draft}
                         onChange={e => setDraft(e.target.value)}
                         rows={4}
                         maxLength={5000}
-                        placeholder="Write something cute…"
+                        placeholder={role === 'ava' ? 'Leave Ethan a note…' : 'Write something cute…'}
                         className={`${inputClass} resize-none`}
                     />
                     <button type="submit" disabled={busy || !draft.trim()} className={buttonClass}>
@@ -214,10 +214,20 @@ export function Secret() {
                     {notes.map(m => {
                         const replies = repliesTo(m.id);
                         return (
-                            <li key={m.id} className="bg-white dark:bg-[#0D0C0C] rounded-3xl p-6">
+                            <li
+                                key={m.id}
+                                className={`rounded-3xl p-6 ${
+                                    m.author === 'ava' ? 'bg-amber-50 dark:bg-amber-400/10' : 'bg-white dark:bg-[#0D0C0C]'
+                                }`}
+                            >
                                 <p className="whitespace-pre-wrap wrap-break-word">{m.body}</p>
                                 <div className="flex items-center justify-between gap-4 mt-4 text-xs text-[#86868b]">
-                                    <span>{formatDate(m.created_at)}</span>
+                                    <span>
+                                        {m.author === 'ava' && (
+                                            <><span className="font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">{authorName(m)}</span>{' · '}</>
+                                        )}
+                                        {formatDate(m.created_at)}
+                                    </span>
                                     <div className="flex gap-4">
                                         {replyingTo !== m.id && (
                                             <button
