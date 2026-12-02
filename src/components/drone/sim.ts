@@ -15,9 +15,9 @@ export const WORLD_W = 10;
 export const WORLD_H = 10;
 export const DT = 1 / 30;            // the policy acts 30 times a second
 
-export const N_RAYS = 8;
+export const N_RAYS = 16;
 export const RAY_RANGE = 3;
-export const OBS_DIM = 9 + N_RAYS;
+export const OBS_DIM = 13 + N_RAYS;
 export const ACT_DIM = 2;
 
 const G = 9.81;
@@ -37,19 +37,21 @@ const MAX_STEPS = 900;               // 30 s episodes
 // can sweep them).
 export const TUNING = {
     progress: 2.0,     // per metre closer to the target
-    near: 0.04,        // max bonus per step for being close
+    near: 0.0,         // bonus for hovering near the target (0: it taught loitering)
     tilt: 0.01,        // penalty on tilt^2
     spin: 0.002,       // penalty on angular velocity^2
     onTarget: 0.05,    // per step inside the target circle
-    reached: 2.0,      // for holding on the target long enough
+    reached: 5.0,      // for holding on the target long enough
     crash: 10.0,
     holdTime: 0.3,     // seconds on target before it counts and moves
-    danger: 0.15,      // max per-step penalty for flying close to things
+    danger: 0.2,       // max per-step penalty for flying close to things
     dangerRange: 0.6,  // metres of clearance where the danger penalty starts
     pathPad: 0.4,      // keep the "ideal route" this far from obstacles
     drag: 0.7,         // air drag: higher = gentler top speed
     targetMargin: 1.2, // targets spawn at least this far from anything
     alive: 0.02,       // per step, so surviving always beats crashing on purpose
+    posObs: 0,         // 1 = also tell it its arena position (0: it memorised rooms)
+    routeObs: 1,       // 1 = the network gets the planner's route direction
 };
 
 // Precomputed ray directions, evenly spaced, in world space.
@@ -134,6 +136,9 @@ export class DroneEnv {
     prevDist = 0;
     rays = new Float32Array(N_RAYS);     // hit distance per ray, for drawing
     obstacles: Obstacle[] = [];
+    // When set, every reset shuffles these obstacles to random spots, so the
+    // drone can't just memorise one room and has to read its sensors.
+    layoutTemplate: Obstacle[] | null = null;
     rng: () => number;
     private blocked = new Uint8Array(GRID * GRID);
     private field = new Float32Array(GRID * GRID);
@@ -205,6 +210,33 @@ export class DroneEnv {
         return Math.max(top * (1 - fy) + bot * fy, Math.hypot(this.tx - x, this.ty - y));
     }
 
+    // Unit vector pointing down the path-distance field: the direction the
+    // planner's shortest safe route heads from here.
+    routeDir(): [number, number] {
+        const h = CELL;
+        const gx = this.pathDist(this.x - h, this.y) - this.pathDist(this.x + h, this.y);
+        const gy = this.pathDist(this.x, this.y - h) - this.pathDist(this.x, this.y + h);
+        const n = Math.hypot(gx, gy);
+        return n > 1e-6 ? [gx / n, gy / n] : [0, 0];
+    }
+
+    // The planner's route from the drone to the target, for drawing.
+    routePoints(maxPts = 120): [number, number][] {
+        const pts: [number, number][] = [[this.x, this.y]];
+        let x = this.x, y = this.y;
+        const saved = [this.x, this.y];
+        for (let i = 0; i < maxPts && Math.hypot(this.tx - x, this.ty - y) > 0.25; i++) {
+            this.x = x; this.y = y;
+            const [gx, gy] = this.routeDir();
+            if (gx === 0 && gy === 0) break;
+            x += gx * 0.15; y += gy * 0.15;
+            pts.push([x, y]);
+        }
+        [this.x, this.y] = saved;
+        pts.push([this.tx, this.ty]);
+        return pts;
+    }
+
     randomFreePoint(margin: number): [number, number] {
         for (let i = 0; i < 200; i++) {
             const x = 0.6 + this.rng() * (WORLD_W - 1.2);
@@ -233,7 +265,23 @@ export class DroneEnv {
         this.prevDist = this.pathDist(this.x, this.y);
     }
 
+    randomizeLayout() {
+        const placed: Obstacle[] = [];
+        for (const t of this.layoutTemplate ?? []) {
+            for (let i = 0; i < 50; i++) {
+                const x = t.r + 0.4 + this.rng() * (WORLD_W - 2 * t.r - 0.8);
+                const y = t.r + 0.4 + this.rng() * (WORLD_H - 2 * t.r - 0.8);
+                if (placed.every(o => Math.hypot(o.x - x, o.y - y) > o.r + t.r + 0.5)) {
+                    placed.push({ x, y, r: t.r });
+                    break;
+                }
+            }
+        }
+        this.setObstacles(placed);
+    }
+
     reset() {
+        if (this.layoutTemplate) this.randomizeLayout();
         [this.x, this.y] = this.randomFreePoint(1.0);
         this.vx = (this.rng() - 0.5) * 1.0;
         this.vy = (this.rng() - 0.5) * 1.0;
@@ -280,9 +328,17 @@ export class DroneEnv {
         out[offset + 5] = Math.cos(this.th);
         out[offset + 6] = clip(this.om / 4);
         // Where it is in the arena, so it can learn the room's layout.
-        out[offset + 7] = (this.x / WORLD_W) * 2 - 1;
-        out[offset + 8] = (this.y / WORLD_H) * 2 - 1;
-        for (let i = 0; i < N_RAYS; i++) out[offset + 9 + i] = 1 - this.rays[i] / RAY_RANGE;
+        out[offset + 7] = TUNING.posObs ? (this.x / WORLD_W) * 2 - 1 : 0;
+        out[offset + 8] = TUNING.posObs ? (this.y / WORLD_H) * 2 - 1 : 0;
+        // Zoomed-in view of the target: very sensitive in the last metre, so
+        // small misses are a loud signal instead of a rounding error.
+        out[offset + 9] = Math.tanh((this.tx - this.x) * 2);
+        out[offset + 10] = Math.tanh((this.ty - this.y) * 2);
+        // Route hint from the planner: which way the shortest safe path goes.
+        const [gx, gy] = this.routeDir();
+        out[offset + 11] = TUNING.routeObs ? gx : 0;
+        out[offset + 12] = TUNING.routeObs ? gy : 0;
+        for (let i = 0; i < N_RAYS; i++) out[offset + 13 + i] = 1 - this.rays[i] / RAY_RANGE;
     }
 
     // a0, a1 in roughly [-1, 1]: left and right thruster commands.

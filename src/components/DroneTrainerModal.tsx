@@ -74,7 +74,7 @@ function TrainView() {
             setLatest(stats);
             setTrainSec(sec);
             setHistory(h => [...h, {
-                sec, score: stats.meanReturn, crashRate: stats.crashRate, targetsPerMin: stats.targetsPerMin,
+                sec, score: stats.meanReturn, crashesPerMin: stats.crashesPerMin, targetsPerMin: stats.targetsPerMin,
             }]);
         };
         workerRef.current = w;
@@ -258,13 +258,26 @@ function TrainView() {
                     ctx.stroke();
                 }
 
+                // the planner's route (the network gets its direction as a hint)
+                if (sensorsRef.current) {
+                    const pts = env.routePoints();
+                    ctx.save();
+                    ctx.setLineDash([4, 5]);
+                    ctx.strokeStyle = 'rgba(250,204,21,0.35)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    pts.forEach(([px, py], i) => (i ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py))));
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
                 // sensors: what the network actually "sees"
                 if (sensorsRef.current) {
                     for (let i = 0; i < N_RAYS; i++) {
                         const d = env.rays[i];
                         const close = 1 - d / 3;
                         const hx = env.x + RAY_DIRS.dx[i] * d, hy = env.y + RAY_DIRS.dy[i] * d;
-                        ctx.strokeStyle = close > 0.01 ? `rgba(244,114,182,${0.15 + 0.55 * close})` : 'rgba(56,189,248,0.12)';
+                        ctx.strokeStyle = close > 0.01 ? `rgba(244,114,182,${0.15 + 0.55 * close})` : 'rgba(56,189,248,0.07)';
                         ctx.lineWidth = 1;
                         ctx.beginPath();
                         ctx.moveTo(X(env.x), Y(env.y));
@@ -406,8 +419,8 @@ function TrainView() {
     const flownHours = latest ? latest.totalSteps * DT / 3600 : 0;
     const phase = !latest ? 'Waking up…'
         : latest.update < 15 ? 'Flailing around'
-        : latest.crashRate > 0.6 ? 'Learning not to crash'
-        : latest.targetsPerMin < 2 ? 'Learning to steer'
+        : latest.crashesPerMin > 3 ? 'Learning not to crash'
+        : latest.targetsPerMin < 6 ? 'Learning to steer'
         : 'Getting good';
 
     return (
@@ -450,7 +463,7 @@ function TrainView() {
                     {[
                         ['Training time', fmtTime(trainSec)],
                         ['Practice flown', flownHours < 1 ? `${Math.round(flownHours * 60)} min` : `${flownHours.toFixed(1)} hrs`],
-                        ['Crash rate', latest ? `${Math.round(latest.crashRate * 100)}%` : '–'],
+                        ['Crashes / min', latest ? latest.crashesPerMin.toFixed(1) : '–'],
                         ['Targets / min', latest ? latest.targetsPerMin.toFixed(1) : '–'],
                     ].map(([label, value]) => (
                         <div key={label} className="rounded-xl bg-gray-50 dark:bg-[#151415] px-3 py-2.5">
@@ -479,7 +492,7 @@ function TrainView() {
                         <FontAwesomeIcon icon={faMinus}/> Obstacle
                     </button>
                     <button onClick={() => setShowSensors(s => !s)} className={`${SECONDARY_BTN} col-span-2`}>
-                        <FontAwesomeIcon icon={showSensors ? faEyeSlash : faEye}/> {showSensors ? 'Hide' : 'Show'} sensors
+                        <FontAwesomeIcon icon={showSensors ? faEyeSlash : faEye}/> {showSensors ? 'Hide' : 'Show'} sensors & route
                     </button>
                 </div>
 
@@ -490,9 +503,15 @@ function TrainView() {
                         algorithm used to train robots, running right here in your browser. No server, no pre-trained model.
                     </p>
                     <p>
-                        16 drones practice in the background, much faster than real time. The one you see flies with the
-                        latest brain. It only knows where the target is, its own motion and position, and the 8 pink
-                        sensor rays. Move an obstacle and watch it relearn.
+                        16 drones practice in the background, much faster than real time, and half of them get a
+                        freshly shuffled room every flight so it can't just memorise yours. The one you see flies with
+                        the latest brain.
+                    </p>
+                    <p>
+                        It sees what a real drone would: its own motion, where the target is, 16 pink distance
+                        sensors, and the dashed route from a path planner (Dijkstra) telling it which way around
+                        obstacles is shortest. The network still has to learn all the actual flying: tilting, braking,
+                        holding steady and not clipping anything. Move an obstacle and watch it cope.
                     </p>
                 </div>
             </div>

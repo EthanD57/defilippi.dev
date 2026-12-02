@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 export interface ChartPoint {
     sec: number;          // seconds of training
     score: number;        // average score per flight
-    crashRate: number;
+    crashesPerMin: number;
     targetsPerMin: number;
 }
 
@@ -117,18 +117,18 @@ export default function LiveChart({ data }: { data: ChartPoint[] }) {
                 >
                     <div className="font-semibold mb-0.5">{fmtTime(h.sec)} of training</div>
                     <div className="text-[#86868b] tabular-nums">Score {h.score.toFixed(1)}</div>
-                    <div className="text-[#86868b] tabular-nums">Crash rate {(h.crashRate * 100).toFixed(0)}%</div>
+                    <div className="text-[#86868b] tabular-nums">{h.crashesPerMin.toFixed(1)} crashes / min</div>
                     <div className="text-[#86868b] tabular-nums">{h.targetsPerMin.toFixed(1)} targets / min</div>
                 </div>
             )}
             {/* Same data for screen readers */}
             <table className="sr-only">
                 <caption>Average score per flight over training time</caption>
-                <thead><tr><th>Training time</th><th>Score</th><th>Crash rate</th><th>Targets per minute</th></tr></thead>
+                <thead><tr><th>Training time</th><th>Score</th><th>Crashes per minute</th><th>Targets per minute</th></tr></thead>
                 <tbody>
                     {data.filter((_, i) => i % Math.ceil(data.length / 20) === 0).map(d => (
                         <tr key={d.sec}><td>{fmtTime(d.sec)}</td><td>{d.score.toFixed(1)}</td>
-                            <td>{(d.crashRate * 100).toFixed(0)}%</td><td>{d.targetsPerMin.toFixed(1)}</td></tr>
+                            <td>{d.crashesPerMin.toFixed(1)}</td><td>{d.targetsPerMin.toFixed(1)}</td></tr>
                     ))}
                 </tbody>
             </table>

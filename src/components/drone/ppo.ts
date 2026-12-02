@@ -151,6 +151,7 @@ export interface PPOConfig {
     entCoef: number;
     hidden: number;
     seed: number;
+    shuffledEnvs: number;  // how many envs practice on randomly shuffled layouts
 }
 
 export const DEFAULT_CONFIG: PPOConfig = {
@@ -165,6 +166,7 @@ export const DEFAULT_CONFIG: PPOConfig = {
     entCoef: 0.0,
     hidden: 48,
     seed: 1,
+    shuffledEnvs: 8,
 };
 
 export interface UpdateStats {
@@ -174,6 +176,7 @@ export interface UpdateStats {
     meanReturn: number;       // recent finished episodes
     targetsPerMin: number;    // recent
     crashRate: number;        // fraction of recent episodes ending in a crash
+    crashesPerMin: number;    // recent, per minute of practice flying
     std: number;              // exploration noise
 }
 
@@ -244,7 +247,10 @@ export class PPOTrainer {
     }
 
     setObstacles(obstacles: Obstacle[]) {
-        for (const e of this.envs) e.setObstacles(obstacles);
+        this.envs.forEach((e, i) => {
+            if (i < this.cfg.shuffledEnvs) e.layoutTemplate = obstacles.map(o => ({ ...o }));
+            else e.setObstacles(obstacles);
+        });
     }
 
     snapshot(): PolicySnapshot {
@@ -406,6 +412,7 @@ export class PPOTrainer {
             meanReturn: r.reduce((s, e) => s + e.ret, 0) / n,
             targetsPerMin: (r.reduce((s, e) => s + e.targets, 0) / secs) * 60,
             crashRate: r.filter(e => e.crashed).length / n,
+            crashesPerMin: (r.filter(e => e.crashed).length / secs) * 60,
             std: Math.exp((this.logStd[0] + this.logStd[1]) / 2),
         };
     }
