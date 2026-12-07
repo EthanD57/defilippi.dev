@@ -670,7 +670,7 @@ function PizzaGame() {
     const levelProgress = (s.clock % LEVEL_MS) / LEVEL_MS;
 
     return (
-        <div className="relative flex-1 min-h-0 flex flex-col gap-2 md:gap-3 p-2 md:p-4 max-w-6xl mx-auto w-full">
+        <div className="relative flex-1 min-h-0 flex flex-col gap-2 md:gap-3 short:gap-2 p-2 md:p-4 short:p-2 max-w-6xl mx-auto w-full">
             {/* HUD */}
             <div className="shrink-0 flex items-center justify-between gap-2">
                 <div className="flex items-center md:items-end gap-3 md:gap-5">
@@ -705,7 +705,7 @@ function PizzaGame() {
 
             {/* The counter: customers and their orders. Fixed height so the kitchen doesn't jump around. */}
             <div className="shrink-0 relative">
-                <div className="h-[7.25rem] md:h-32 rounded-2xl bg-orange-50 dark:bg-[#161415] p-2 flex gap-2 md:gap-3 overflow-x-auto overflow-y-hidden">
+                <div className="h-[7.25rem] md:h-32 short:h-[7.25rem] rounded-2xl bg-orange-50 dark:bg-[#161415] p-2 flex gap-2 md:gap-3 overflow-x-auto overflow-y-hidden">
                     <AnimatePresence mode="popLayout">
                         {s.orders.map(o => (
                             <Ticket
@@ -759,7 +759,7 @@ function PizzaGame() {
                             Trash
                         </button>
                     </div>
-                    <p className="hidden md:block text-xs text-[#86868b]">
+                    <p className="hidden md:block short:hidden text-xs text-[#86868b]">
                         Keys: 1–4 sauce, letters for toppings, Enter to serve, X to trash, ←/→ to switch customer, Esc to pause.
                     </p>
                 </div>
