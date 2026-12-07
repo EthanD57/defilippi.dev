@@ -525,7 +525,7 @@ function IngredientButton({label, hotkey, active, locked, unlock, onClick, icon}
             onClick={onClick}
             disabled={locked}
             aria-pressed={active}
-            className={`relative flex flex-col min-[440px]:flex-row items-center gap-0.5 min-[440px]:gap-1 md:gap-2 px-1 min-[440px]:px-1.5 md:px-2.5 py-1 min-[440px]:py-1.5 rounded-xl border-2 text-[11px] md:text-sm font-semibold transition-colors md:text-left disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative flex flex-col min-[440px]:flex-row items-center gap-0.5 min-[440px]:gap-1 md:gap-2 px-1 min-[440px]:px-1.5 md:px-2.5 py-1 min-[440px]:py-1.5 short:py-1 rounded-xl border-2 text-[11px] md:text-sm font-semibold transition-colors md:text-left disabled:opacity-40 disabled:cursor-not-allowed ${
                 active
                     ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/15'
                     : 'border-transparent bg-gray-100 dark:bg-[#1C1A1B] enabled:hover:bg-gray-200 dark:enabled:hover:bg-[#2a2a2a]'
@@ -579,11 +579,11 @@ function Toasts({toasts, className}: { toasts: Toast[]; className: string }) {
 
 function Overlay({children}: { children: ReactNode }) {
     return (
-        <div className="absolute inset-0 z-20 flex items-start md:items-center justify-center pt-10 md:pt-0 p-4 rounded-2xl bg-white/70 dark:bg-black/60 backdrop-blur-sm">
+        <div className="absolute inset-0 z-20 flex items-start md:items-center justify-center pt-10 md:pt-0 short:pt-2 p-4 short:p-2 rounded-2xl bg-white/70 dark:bg-black/60 backdrop-blur-sm">
             <motion.div
                 initial={{opacity: 0, scale: 0.95}}
                 animate={{opacity: 1, scale: 1}}
-                className="w-full max-w-sm bg-white dark:bg-[#0D0C0C] rounded-3xl shadow-2xl p-6 flex flex-col items-center gap-3 text-center"
+                className="w-full max-w-sm bg-white dark:bg-[#0D0C0C] rounded-3xl shadow-2xl p-6 short:p-4 flex flex-col items-center gap-3 short:gap-2 text-center"
             >
                 {children}
             </motion.div>
@@ -729,7 +729,7 @@ function PizzaGame() {
             {/* The kitchen fills the rest. Desktop: pizza on the left, ingredients and Serve
                 on the right. Phone: pizza beside Serve, ingredients below. */}
             <div className="flex-1 min-h-0 grid gap-2 md:gap-x-6 md:gap-y-2
-                grid-cols-[minmax(0,1fr)_9rem] grid-rows-[minmax(6.5rem,1fr)_auto_auto]
+                grid-cols-[minmax(0,1fr)_9rem] grid-rows-[minmax(6.5rem,1fr)_auto_auto] max-md:short:grid-rows-[minmax(4.5rem,1fr)_auto_auto]
                 md:grid-cols-[minmax(0,1fr)_minmax(0,36rem)] md:grid-rows-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]">
                 {/* Measured box; the pizza is absolutely positioned inside so it never stretches the layout. */}
                 <div ref={pizzaBoxRef} className="relative min-w-0 min-h-0 md:row-start-1 md:row-end-6">
@@ -802,7 +802,7 @@ function PizzaGame() {
 
             {s.phase === 'ready' && (
                 <Overlay>
-                    <Pizza sauce="tomato" toppings={['cheese', 'pepperoni', 'mushroom', 'basil']} className="w-24 h-24"/>
+                    <Pizza sauce="tomato" toppings={['cheese', 'pepperoni', 'mushroom', 'basil']} className="w-24 h-24 short:w-14 short:h-14"/>
                     <h3 className="text-2xl font-semibold">Pizza Rush</h3>
                     <ul className="text-sm text-[#86868b] text-left list-disc pl-5 space-y-1">
                         <li>Customers walk in with orders. Tap a ticket to pick who you're serving, add the sauce and toppings, then serve.</li>
@@ -849,11 +849,11 @@ export default function PizzaGameModal({project}: { project: Project }) {
     const [selectedFile, setSelectedFile] = useState<ProjectFile | null>(files[0] ?? null);
 
     const tabClass = (tab: typeof activeTab) =>
-        `px-3 sm:px-6 py-1 md:py-1.5 rounded-lg text-xs md:text-sm transition-all ${activeTab === tab ? 'bg-white dark:bg-gray-600 shadow-sm' : 'opacity-50'}`;
+        `px-3 sm:px-6 py-1 md:py-1.5 short:py-0.5 rounded-lg text-xs md:text-sm transition-all ${activeTab === tab ? 'bg-white dark:bg-gray-600 shadow-sm' : 'opacity-50'}`;
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col p-2 bg-white dark:bg-[#0D0C0C] rounded-xl overflow-x-hidden">
-            <div className="shrink-0 flex justify-center p-1 md:p-2">
+            <div className="shrink-0 flex justify-center p-1 md:p-2 short:p-0">
                 <div className="flex bg-gray-100 dark:bg-[#1C1A1B] p-1 rounded-xl">
                     <button onClick={() => setActiveTab('code')} className={tabClass('code')}>Source Code</button>
                     <button onClick={() => setActiveTab('play')} className={tabClass('play')}>Play</button>

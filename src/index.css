@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
+/* Short screens, e.g. a phone or Surface Duo turned sideways. */
+@custom-variant short (@media (max-height: 600px));
 
 /* Dark mode scrollbars */
 .dark {
